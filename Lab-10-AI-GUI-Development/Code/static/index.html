@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("uitu-portal-theme");
+        if (saved === "light" || saved === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (_err) {
+        /* Ignore storage restrictions */
+      }
+    }());
+  </script>
+  <title>UITU Student Portal — Fall 2026 (CSE-301 Lab 10)</title>
+  <link rel="icon" type="image/svg+xml" href="/static/crest.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="portal-header no-print">
+    <div class="container header-inner">
+      <div class="brand-cluster">
+        <div class="uitu-crest" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+            <path d="M20 3L35 9V20C35 28.8 28.4 35.1 20 37.5C11.6 35.1 5 28.8 5 20V9L20 3Z"
+                  fill="#0b2545" stroke="#c8962e" stroke-width="2.2"/>
+            <path d="M13 13V21.5C13 25.4 16 28 20 28C24 28 27 25.4 27 21.5V13"
+                  stroke="#f4d58d" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="20" cy="14" r="2.2" fill="#c8962e"/>
+          </svg>
+        </div>
+        <div>
+          <p class="brand-title">UIT University — Student Portal</p>
+          <p class="brand-subtitle">Department of Software Engineering • Fall 2026</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="session-pill" class="session-pill" aria-live="polite">Signed Out</span>
+        <button id="theme-toggle-btn" type="button" class="btn btn-outline-light"
+                aria-label="Toggle light or dark theme">
+          <span id="theme-toggle-label">Dark Mode</span>
+        </button>
+        <button id="sign-out-btn" type="button" class="btn btn-gold" hidden>
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-shell">
+    <!-- Login View -->
+    <section id="login-view" class="login-section" aria-labelledby="login-heading">
+      <div class="login-grid">
+        <div class="login-hero card">
+          <span class="eyebrow-badge">UITU Academic ERP • Offline-Resilient</span>
+          <h1 id="login-heading">Welcome to UITU Student Portal</h1>
+          <p class="hero-copy">
+            Access your Fall 2026 registered courses, real-time attendance
+            alerts, weekly timetable, fee challan ledger, official transcript,
+            interactive What-If CGPA Simulator, and CSE-301 Lab Tracker.
+          </p>
+          <ul class="feature-highlights">
+            <li>Live &lt; 75% low-attendance early warning indicator</li>
+            <li>Interactive What-If SGPA &amp; CGPA Simulator (live FastAPI calculation)</li>
+            <li>CSE-301 Labs 1–11 interactive submission checklist</li>
+            <li>Printable academic transcript &amp; fee challan support</li>
+          </ul>
+        </div>
+
+        <div class="login-card card">
+          <h2>Student Sign In</h2>
+          <p class="muted-text">
+            Enter your UITU student credentials or use the 1-click demo login.
+          </p>
+          <form id="login-form" class="stack-form" novalidate>
+            <div class="field-group">
+              <label for="student-id-input">Student ID</label>
+              <input id="student-id-input" name="student_id" type="text"
+                     value="24sp-038-se" autocomplete="username" required>
+            </div>
+            <div class="field-group">
+              <label for="password-input">Portal Password</label>
+              <input id="password-input" name="password" type="password"
+                     value="uitu2026" autocomplete="current-password" required>
+            </div>
+            <p id="login-error" class="form-error" role="alert" hidden></p>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-block">
+                Sign In to Portal
+              </button>
+              <button id="demo-login-btn" type="button" class="btn btn-gold btn-block">
+                1-Click Demo Sign-In (24sp-038-se)
+              </button>
+            </div>
+            <p class="demo-hint">
+              Demo Account: <strong>Muzammil Ahmed</strong> (<code>24sp-038-se</code> /
+              <code>uitu2026</code>)
+            </p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Authenticated Portal Workspace -->
+    <section id="portal-workspace" hidden>
+      <!-- Student Identity Strip -->
+      <div class="identity-banner card">
+        <div class="identity-primary">
+          <div class="avatar-badge" aria-hidden="true">MA</div>
+          <div>
+            <h1 id="student-name-heading" class="student-name">Muzammil Ahmed</h1>
+            <p id="student-meta-line" class="student-meta">
+              24sp-038-se • BS Software Engineering • Fall 2026
+            </p>
+          </div>
+        </div>
+        <div class="identity-secondary">
+          <span class="meta-chip" id="student-section-chip">Section: SE-24-A</span>
+          <span class="meta-chip" id="student-advisor-chip">Advisor: Dr. Kamran Siddiqui</span>
+        </div>
+      </div>
+
+      <!-- Accessible Single-Row Scrollable Navigation Tabs -->
+      <nav class="portal-nav no-print" aria-label="Student Portal Sections">
+        <div id="portal-tablist" class="tablist" role="tablist"
+             aria-label="Portal modules">
+          <button type="button" role="tab" id="tab-overview"
+                  data-panel="panel-overview" aria-selected="true"
+                  tabindex="0" class="tab-btn">
+            Overview
+          </button>
+          <button type="button" role="tab" id="tab-courses"
+                  data-panel="panel-courses" aria-selected="false"
+                  tabindex="-1" class="tab-btn">
+            Courses &amp; Attendance
+          </button>
+          <button type="button" role="tab" id="tab-schedule"
+                  data-panel="panel-schedule" aria-selected="false"
+                  tabindex="-1" class="tab-btn">
+            Timetable &amp; Fees
+          </button>
+          <button type="button" role="tab" id="tab-transcript"
+                  data-panel="panel-transcript" aria-selected="false"
+                  tabindex="-1" class="tab-btn">
+            Exam Results &amp; Transcript
+          </button>
+          <button type="button" role="tab" id="tab-simulator"
+                  data-panel="panel-simulator" aria-selected="false"
+                  tabindex="-1" class="tab-btn tab-highlight">
+            What-If CGPA Simulator
+          </button>
+          <button type="button" role="tab" id="tab-labs"
+                  data-panel="panel-labs" aria-selected="false"
+                  tabindex="-1" class="tab-btn tab-highlight">
+            CSE-301 Lab Tracker
+          </button>
+        </div>
+      </nav>
+
+      <!-- Panel 1: Overview -->
+      <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview"
+           class="portal-panel">
+        <div id="overview-kpi-grid" class="kpi-grid"></div>
+
+        <div class="two-col-grid">
+          <article class="card">
+            <div class="card-header-row">
+              <h2>University Notices &amp; Advisories</h2>
+              <span class="pill-badge">Fall 2026</span>
+            </div>
+            <div id="notices-list" class="notices-list"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-header-row">
+              <h2>Quick Actions &amp; Academic Snapshot</h2>
+              <span class="pill-badge pill-gold">Added Tools</span>
+            </div>
+            <p class="muted-text">
+              Jump directly to interactive tools or print official records.
+            </p>
+            <div class="quick-actions-grid">
+              <button type="button" class="quick-action-btn"
+                      data-jump-tab="tab-simulator">
+                <strong>What-If CGPA Simulator</strong>
+                <span>Project Fall 2026 SGPA &amp; cumulative CGPA</span>
+              </button>
+              <button type="button" class="quick-action-btn"
+                      data-jump-tab="tab-labs">
+                <strong>CSE-301 Lab Tracker</strong>
+                <span>Review &amp; update Labs 1–11 deliverables</span>
+              </button>
+              <button type="button" class="quick-action-btn"
+                      data-jump-tab="tab-courses">
+                <strong>Check Attendance Alerts</strong>
+                <span>Inspect &lt; 75% warning status per course</span>
+              </button>
+              <button type="button" id="overview-print-btn"
+                      class="quick-action-btn">
+                <strong>Print Academic Transcript</strong>
+                <span>Open print-formatted transcript view</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Panel 2: Courses & Attendance -->
+      <div id="panel-courses" role="tabpanel" aria-labelledby="tab-courses"
+           class="portal-panel" hidden>
+        <div id="attendance-alert-banner" class="alert-banner" hidden></div>
+        <article class="card">
+          <div class="card-header-row">
+            <h2>Registered Fall 2026 Courses &amp; Attendance</h2>
+            <span class="pill-badge">Minimum Required: 75%</span>
+          </div>
+          <div class="table-wrapper" tabindex="0" role="region"
+               aria-label="Enrolled Fall 2026 courses and attendance">
+            <table>
+              <caption class="visually-hidden">
+                Enrolled courses, credit hours, instructors, and attendance percentages
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Code</th>
+                  <th scope="col">Course Title</th>
+                  <th scope="col">Credits</th>
+                  <th scope="col">Instructor</th>
+                  <th scope="col">Classes</th>
+                  <th scope="col">Attendance</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="courses-table-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <!-- Panel 3: Timetable & Fees -->
+      <div id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule"
+           class="portal-panel" hidden>
+        <div class="two-col-grid">
+          <article class="card">
+            <div class="card-header-row">
+              <h2>Weekly Class &amp; Lab Timetable</h2>
+              <span class="pill-badge">Fall 2026</span>
+            </div>
+            <div class="table-wrapper" tabindex="0" role="region"
+                 aria-label="Weekly timetable">
+              <table>
+                <caption class="visually-hidden">
+                  Monday through Friday class schedule and room numbers
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Day</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Course</th>
+                    <th scope="col">Room</th>
+                  </tr>
+                </thead>
+                <tbody id="timetable-table-body"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header-row">
+              <h2>Fall 2026 Fee Challan &amp; Ledger</h2>
+              <button type="button" id="print-challan-btn"
+                      class="btn btn-sm btn-outline no-print">
+                Print Challan
+              </button>
+            </div>
+            <div id="challan-summary-box" class="challan-box"></div>
+            <h3 class="sub-heading">Historical Fee Ledger</h3>
+            <div class="table-wrapper" tabindex="0" role="region"
+                 aria-label="Fee payment ledger">
+              <table>
+                <caption class="visually-hidden">
+                  Semester tuition fee challans and payment status
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Semester</th>
+                    <th scope="col">Challan #</th>
+                    <th scope="col">Amount (PKR)</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="fees-ledger-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Panel 4: Exam Results & Transcript -->
+      <div id="panel-transcript" role="tabpanel" aria-labelledby="tab-transcript"
+           class="portal-panel" hidden>
+        <article class="card">
+          <div class="card-header-row">
+            <div>
+              <h2>Official Semester Transcript &amp; Exam Results</h2>
+              <p class="muted-text" id="transcript-summary-line"></p>
+            </div>
+            <button type="button" id="print-transcript-btn"
+                    class="btn btn-primary no-print">
+              Print Transcript
+            </button>
+          </div>
+          <div id="transcript-semesters-container" class="transcript-stack"></div>
+        </article>
+      </div>
+
+      <!-- Panel 5: Added Feature 1 — What-If CGPA Simulator -->
+      <div id="panel-simulator" role="tabpanel" aria-labelledby="tab-simulator"
+           class="portal-panel" hidden>
+        <div class="sim-layout">
+          <article class="card">
+            <div class="card-header-row">
+              <div>
+                <h2>Interactive "What-If" CGPA Simulator</h2>
+                <p class="muted-text">
+                  Adjust projected Fall 2026 grades to compute live SGPA and
+                  cumulative CGPA via <code>/api/portal/simulate-gpa</code>.
+                </p>
+              </div>
+              <div class="preset-group">
+                <button type="button" class="btn btn-sm btn-outline"
+                        data-sim-preset="all-a">Target 4.0</button>
+                <button type="button" class="btn btn-sm btn-outline"
+                        data-sim-preset="current">Current Estimate</button>
+                <button type="button" class="btn btn-sm btn-outline"
+                        data-sim-preset="safe-b">Safe B Plan</button>
+              </div>
+            </div>
+            <div id="simulator-courses-list" class="sim-courses-list"></div>
+          </article>
+
+          <aside class="card sim-results-card" aria-live="polite">
+            <h2>Projected Academic Standing</h2>
+            <div class="sim-metrics-grid">
+              <div class="sim-metric">
+                <span class="metric-label">Projected SGPA</span>
+                <strong id="sim-sgpa-value" class="metric-value tabular">--</strong>
+              </div>
+              <div class="sim-metric">
+                <span class="metric-label">Projected CGPA</span>
+                <strong id="sim-cgpa-value" class="metric-value tabular">--</strong>
+              </div>
+            </div>
+            <div class="sim-delta-row">
+              <span>CGPA Change vs. Prior (3.54):</span>
+              <strong id="sim-delta-badge" class="pill-badge tabular">--</strong>
+            </div>
+            <div class="sim-standing-box">
+              <span class="metric-label">Projected Standing</span>
+              <strong id="sim-standing-value">--</strong>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="sim-cgpa-bar" class="progress-fill"></div>
+            </div>
+            <p id="sim-credits-caption" class="muted-text tabular"></p>
+            <div id="sim-breakdown-list" class="sim-breakdown"></div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Panel 6: Added Feature 2 — CSE-301 Lab Submission Tracker -->
+      <div id="panel-labs" role="tabpanel" aria-labelledby="tab-labs"
+           class="portal-panel" hidden>
+        <article class="card">
+          <div class="card-header-row">
+            <div>
+              <h2>CSE-301 Lab Submission Tracker (Labs 1–11)</h2>
+              <p class="muted-text">
+                Track weekly Software Construction &amp; Development lab
+                deliverables and update submission states live.
+              </p>
+            </div>
+            <div class="lab-progress-summary">
+              <strong id="labs-counter-badge" class="pill-badge pill-gold tabular">
+                0 / 11 Completed
+              </strong>
+            </div>
+          </div>
+
+          <div class="progress-track lab-track" aria-hidden="true">
+            <div id="labs-progress-bar" class="progress-fill"></div>
+          </div>
+
+          <p id="labs-feedback" class="form-feedback" aria-live="polite" hidden></p>
+
+          <div class="table-wrapper" tabindex="0" role="region"
+               aria-label="CSE-301 Labs 1 through 11 submission tracker">
+            <table>
+              <caption class="visually-hidden">
+                CSE-301 lab titles, deliverables, and interactive status controls
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Lab</th>
+                  <th scope="col">Topic &amp; Deliverables</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Update Status</th>
+                </tr>
+              </thead>
+              <tbody id="labs-table-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="portal-footer no-print">
+    <div class="container footer-inner">
+      <span>UIT University • CSE-301 Software Construction &amp; Development (Lab 10)</span>
+      <span>Offline-Resilient FastAPI + Vanilla ES Modules • Student: Muzammil Ahmed (24sp-038-se)</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
