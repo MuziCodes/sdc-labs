@@ -11,6 +11,7 @@ Replicate the UITU Student Portal using Gen-AI with offline-resilient web archit
 - Code Directory:
 - `Code/README.md`
 - `Code/app.py`
+- `Code/portal_data.py`
 - `Code/static/app.js`
 - `Code/static/crest.svg`
 - `Code/static/index.html`
