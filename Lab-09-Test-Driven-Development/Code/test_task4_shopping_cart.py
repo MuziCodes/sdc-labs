@@ -54,19 +54,24 @@ class TestShoppingCartLab9(unittest.TestCase):
         cart.apply_discount(100.0)
         self.assertAlmostEqual(cart.get_total(), 0.00)
 
-        for invalid_pct in [-0.1, 100.1, True]:
+        for invalid_pct in [-0.1, 100.1, True, float("nan"), float("inf")]:
             with self.assertRaises(ValueError):
                 cart.apply_discount(invalid_pct)
 
     def test_invalid_add_item_inputs(self) -> None:
         """Verify invalid item names, prices, and quantities raise errors."""
         cart = ShoppingCart()
+        with self.assertRaises(TypeError):
+            cart.add_item(123, 10.0, 1)  # type: ignore[arg-type]
         with self.assertRaises(ValueError):
             cart.add_item("", 10.0, 1)
         with self.assertRaises(ValueError):
             cart.add_item("Free", 0.0, 1)
         with self.assertRaises(ValueError):
             cart.add_item("Negative", -5.0, 1)
+        for bad_price in [float("inf"), float("-inf"), float("nan")]:
+            with self.assertRaises(ValueError):
+                cart.add_item("NonFinitePrice", bad_price, 1)
         with self.assertRaises(ValueError):
             cart.add_item("ZeroQty", 10.0, 0)
         with self.assertRaises(ValueError):

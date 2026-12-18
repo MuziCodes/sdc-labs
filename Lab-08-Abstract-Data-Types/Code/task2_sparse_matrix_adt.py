@@ -10,6 +10,7 @@ Explicit ADT operation classification:
 
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 import sys
@@ -43,6 +44,40 @@ from backend.adt.sparse_matrix_adt import (  # noqa: E402
 )
 
 
+def _validate_dimension(value: int, label: str) -> int:
+    """Validate that a matrix dimension is a positive integer."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{label} must be an integer.")
+    if value <= 0:
+        raise ValueError(f"{label} must be greater than zero.")
+    return value
+
+
+def _validate_coords(
+    row: int, column: int, max_rows: int, max_cols: int
+) -> None:
+    """Validate that row and column are in-bounds non-boolean integers."""
+    if isinstance(row, bool) or not isinstance(row, int):
+        raise TypeError("row index must be an integer.")
+    if isinstance(column, bool) or not isinstance(column, int):
+        raise TypeError("column index must be an integer.")
+    if not (0 <= row < max_rows and 0 <= column < max_cols):
+        raise IndexError(
+            f"Coordinates ({row}, {column}) out of bounds for "
+            f"{max_rows}x{max_cols} SparseMatrix."
+        )
+
+
+def _validate_value(value: float) -> float:
+    """Validate that matrix entry value is a finite real number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("value must be a real number.")
+    numeric = float(value)
+    if not math.isfinite(numeric):
+        raise ValueError("value must be finite (not NaN or Inf).")
+    return numeric
+
+
 class SparseMatrix(_BaseSparseMatrix):
     """Lab 8 SparseMatrix ADT wrapping temu-clone's COO/CSR SparseMatrix.
 
@@ -54,30 +89,34 @@ class SparseMatrix(_BaseSparseMatrix):
     - Producers: ``transpose``, ``add``
     """
 
-    # pylint: disable=useless-parent-delegation
     def __init__(self, rows: int, columns: int) -> None:
         """Creator: initialize a ``rows x columns`` sparse matrix."""
-        super().__init__(rows, columns)
+        valid_rows = _validate_dimension(rows, "rows")
+        valid_cols = _validate_dimension(columns, "columns")
+        super().__init__(valid_rows, valid_cols)
 
     @property
     def columns(self) -> int:
         """Observer: return number of columns."""
         return self.cols
 
-    # pylint: disable=arguments-renamed,useless-parent-delegation
+    # pylint: disable=arguments-renamed
     def set(
         self, row: int, column: int, value: float
     ) -> None:  # type: ignore[override]
         """Mutator: set entry at ``(row, column)``; remove if zero."""
-        super().set(row, column, value)
+        _validate_coords(row, column, self._rows, self._cols)
+        numeric = _validate_value(value)
+        super().set(row, column, numeric)
 
     def get(
         self, row: int, column: int
     ) -> float:  # type: ignore[override]
         """Observer: return stored value at ``(row, column)`` or ``0.0``."""
+        _validate_coords(row, column, self._rows, self._cols)
         return super().get(row, column)
 
-    # pylint: enable=arguments-renamed,useless-parent-delegation
+    # pylint: enable=arguments-renamed
 
     @classmethod
     def _from_base(cls, base_matrix: _BaseSparseMatrix) -> SparseMatrix:
@@ -94,6 +133,8 @@ class SparseMatrix(_BaseSparseMatrix):
 
     def add(self, other: _BaseSparseMatrix) -> SparseMatrix:
         """Producer: return a new SparseMatrix equal to ``self + other``."""
+        if not isinstance(other, _BaseSparseMatrix):
+            raise TypeError("other must be a SparseMatrix instance.")
         return self._from_base(super().add(other))
 
 

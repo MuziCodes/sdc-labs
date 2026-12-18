@@ -37,6 +37,10 @@ class TestMatrixADT(unittest.TestCase):
         with self.assertRaises(ValueError):
             Matrix(2, 2, fill_value=float("nan"))
 
+        for bad_val in [float("inf"), float("-inf"), float("nan")]:
+            with self.assertRaises(ValueError):
+                mat.set(0, 0, bad_val)
+
     def test_bounds_block_negative_wraparound(self) -> None:
         """Verify negative and out-of-range indices raise IndexError."""
         mat = Matrix(2, 2)
@@ -145,6 +149,40 @@ class TestSparseMatrixADT(unittest.TestCase):
             transposed.get(row=-1, column=0)
         with self.assertRaises(ValueError):
             mat_a.add(SparseMatrix(3, 2))
+
+    def test_sparse_matrix_boundary_and_type_validation(self) -> None:
+        """Verify SparseMatrix rejects bool/float dims, indices, and NaN."""
+        for bad_rows, bad_cols in [(True, 2), (2, False), (2.5, 2), (2, 1.5)]:
+            with self.assertRaises(TypeError):
+                SparseMatrix(bad_rows, bad_cols)  # type: ignore[arg-type]
+
+        for bad_rows, bad_cols in [(0, 2), (2, 0), (-1, 2), (2, -3)]:
+            with self.assertRaises(ValueError):
+                SparseMatrix(bad_rows, bad_cols)
+
+        mat = SparseMatrix(2, 3)
+        for bad_r, bad_c in [(True, 0), (0, False), (1.0, 0), (0, 2.5)]:
+            with self.assertRaises(TypeError):
+                mat.set(bad_r, bad_c, 1.0)  # type: ignore[arg-type]
+            with self.assertRaises(TypeError):
+                mat.get(bad_r, bad_c)  # type: ignore[arg-type]
+
+        for bad_r, bad_c in [(-1, 0), (0, -1), (2, 0), (0, 3)]:
+            with self.assertRaises(IndexError):
+                mat.set(bad_r, bad_c, 1.0)
+            with self.assertRaises(IndexError):
+                mat.get(bad_r, bad_c)
+
+        for bad_type in [True, "5.0", None]:
+            with self.assertRaises(TypeError):
+                mat.set(0, 0, bad_type)  # type: ignore[arg-type]
+
+        for non_finite in [float("nan"), float("inf"), float("-inf")]:
+            with self.assertRaises(ValueError):
+                mat.set(0, 0, non_finite)
+
+        with self.assertRaises(TypeError):
+            mat.add("bad")  # type: ignore[arg-type]
 
 
 class TestTextEditorUndoRedoADT(unittest.TestCase):
