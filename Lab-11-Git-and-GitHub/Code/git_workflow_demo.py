@@ -46,15 +46,16 @@ def _run_git(
     args: list[str],
 ) -> str:
     """Execute a safe static-argument git command and return stdout."""
-    completed = subprocess.run(  # nosec B603 - explicit list args, no shell
+    proc = subprocess.run(  # nosec B603 - explicit list args, no shell
         [git_bin, *args],
         cwd=str(cwd),
+        shell=False,
+        check=True,
         capture_output=True,
         text=True,
-        check=True,
-        shell=False,
+        encoding="utf-8",
     )
-    return completed.stdout.strip()
+    return proc.stdout.strip()
 
 
 def _configure_identity(git_bin: str, repo_dir: Path) -> None:
